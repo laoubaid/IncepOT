@@ -1,0 +1,28 @@
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-24.04" # REDACTED
+  config.vm.box_version = "202510.26.0" # REDACTED
+  # config.vm.box_url = REDACTED
+  config.vm.define "laoubaidS" do |control|
+    control.vm.hostname = "laoubaidS"
+    control.vm.network "private_network", ip: "192.168.56.110"
+
+    control.vm.provider "virtualbox" do |v|
+      v.cpus = 1
+      v.memory = 1024
+      v.customize ["modifyvm", :id, "--name", "laoubaidS"]
+    end
+    control.vm.provision "shell", path: "scripts/server.sh"
+  end
+  config.vm.define "laoubaidSW" do |control|
+    control.vm.hostname = "laoubaidSW"
+    control.vm.network "private_network", ip: "192.168.56.111"
+
+    control.vm.provider "virtualbox" do |v|
+      v.cpus = 1
+      v.memory = 1024
+      v.customize ["modifyvm", :id, "--name", "laoubaidSW"]
+    end
+    control.vm.provision "shell", path: "scripts/worker.sh"
+  end
+end
