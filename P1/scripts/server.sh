@@ -1,8 +1,14 @@
-#!/bin/bash
+#!/usr/bin/bash
+# K3s server
 set -euo pipefail
+: "${NODE_IP:?}" "${K3S_TOKEN:?}"
 
-curl -sfL https://get.k3s.io | \
-  INSTALL_K3S_EXEC="server --node-ip 192.168.56.110 --flannel-iface eth1 --write-kubeconfig-mode 644" \
-  sh -
+IFACE=$(ip -o -4 addr show | awk -v ip="$NODE_IP" 'index($4, ip "/") == 1 {print $2}')
 
-cp /var/lib/rancher/k3s/server/node-token  /vagrant/.token
+# it reads token from enviremnts
+curl -sSfL https://get.k3s.io | sh -s - server \
+  --node-ip "$NODE_IP" --flannel-iface "$IFACE" --write-kubeconfig-mode 644
+
+# bash completion for kubectl
+dnf install -y bash-completion
+/usr/local/bin/kubectl completion bash > /etc/bash_completion.d/kubectl

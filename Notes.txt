@@ -1,0 +1,10 @@
+# remove kvm in case of collision with VBox
+
+sudo modprobe -r kvm_intel kvm
+printf 'blacklist kvm_intel\nblacklist kvm\n' | sudo tee /etc/modprobe.d/blacklist-kvm.conf
+lsmod | grep kvm    # should print nothing
+
+# VBox logs for certain machine
+
+tail -n 10 ~/VirtualBox\ VMs/<login>/Logs/VBox.log
+

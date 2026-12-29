@@ -1,28 +1,46 @@
+# -*- mode: ruby -*-
+require "securerandom"
+require "fileutils"
+
+LOGIN     = "laoubaid"
+SERVER_IP = "192.168.56.110"
+WORKER_IP = "192.168.56.111"
+
+token_file = File.join(__dir__, "confs", ".k3s_token")
+unless File.exist?(token_file)
+  FileUtils.mkdir_p(File.dirname(token_file))
+  File.write(token_file, SecureRandom.hex(32), perm: 0o600)
+end
+TOKEN = File.read(token_file).strip
+
+NODES = [
+  { name: "#{LOGIN}S",  ip: SERVER_IP, script: "scripts/server.sh" },
+  { name: "#{LOGIN}SW", ip: WORKER_IP, script: "scripts/worker.sh" }
+]
 
 Vagrant.configure("2") do |config|
-  config.vm.box = "bento/ubuntu-24.04" # REDACTED
-  config.vm.box_version = "202510.26.0" # REDACTED
-  # config.vm.box_url = REDACTED
-  config.vm.define "laoubaidS" do |control|
-    control.vm.hostname = "laoubaidS"
-    control.vm.network "private_network", ip: "192.168.56.110"
+  config.vm.box         = "almalinux/10"
+  config.vm.box_url     = "https://vagrant.almalinux.org/almalinux/10"
+  config.vm.box_version = "10.3.20261207"
 
-    control.vm.provider "virtualbox" do |v|
-      v.cpus = 1
-      v.memory = 1024
-      v.customize ["modifyvm", :id, "--name", "laoubaidS"]
-    end
-    control.vm.provision "shell", path: "scripts/server.sh"
-  end
-  config.vm.define "laoubaidSW" do |control|
-    control.vm.hostname = "laoubaidSW"
-    control.vm.network "private_network", ip: "192.168.56.111"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.vm.boot_timeout = 600
 
-    control.vm.provider "virtualbox" do |v|
-      v.cpus = 1
-      v.memory = 1024
-      v.customize ["modifyvm", :id, "--name", "laoubaidSW"]
+  NODES.each do |node|
+    config.vm.define node[:name] do |machine|
+      machine.vm.hostname = node[:name]
+      machine.vm.network "private_network", ip: node[:ip]
+
+      machine.vm.provider "virtualbox" do |vb|
+        vb.name   = node[:name]
+        vb.cpus   = node[:ip] == SERVER_IP ? 2 : 1
+        vb.memory = node[:ip] == SERVER_IP ? 2048 : 1024
+      end
+      ["scripts/common.sh", node[:script]].each do |script|
+        machine.vm.provision "shell",
+          path: script,
+          env: { "NODE_IP" => node[:ip], "SERVER_IP" => SERVER_IP, "K3S_TOKEN" => TOKEN }
+      end
     end
-    control.vm.provision "shell", path: "scripts/worker.sh"
   end
 end
